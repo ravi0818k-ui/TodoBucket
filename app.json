@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -16,7 +16,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.todobucket.app",
+      "package": "com.mytodobucket.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -54,7 +54,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "6e3a6746-f522-44e7-860a-f421f5b9261d"
+        "projectId": "ba8b19a7-daa1-4eae-9a84-982fa4cd0bae"
       }
     }
   }
