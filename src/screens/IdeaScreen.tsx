@@ -15,24 +15,22 @@ import { randomUUID } from 'expo-crypto';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useApp } from '../context/AppContext';
+import { useToast } from '../context/ToastContext';
 import { Idea, Task } from '../types';
 import { Colors, Radius, Spacing, Typography, Shadow } from '../constants/theme';
 
 import TopAppBar from '../components/TopAppBar';
 import IdeaCard from '../components/IdeaCard';
 import FAB from '../components/FAB';
-import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
 export default function IdeaScreen() {
   const { state, addIdea, deleteIdea, addTask } = useApp();
+  const { showToast } = useToast();
 
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [ideaTitle, setIdeaTitle] = useState('');
   const [ideaDesc, setIdeaDesc] = useState('');
-
-  const [confirmMakeTodo, setConfirmMakeTodo] = useState<Idea | null>(null);
-  const [confirmDeleteIdea, setConfirmDeleteIdea] = useState<Idea | null>(null);
 
   function openAdd() {
     setIdeaTitle('');
@@ -50,8 +48,10 @@ export default function IdeaScreen() {
     };
     addIdea(idea);
     setAddModalVisible(false);
+    showToast({ message: 'Idea saved', type: 'success' });
   }
 
+  // No confirm dialog — convert immediately with toast
   function handleMakeTodo(idea: Idea) {
     const task: Task = {
       id: randomUUID(),
@@ -62,12 +62,20 @@ export default function IdeaScreen() {
     };
     addTask(task);
     deleteIdea(idea.id);
-    setConfirmMakeTodo(null);
+    showToast({ message: 'Added to Today\'s Focus', type: 'info' });
   }
 
+  // No confirm dialog — delete immediately with undo
   function handleDeleteIdea(idea: Idea) {
     deleteIdea(idea.id);
-    setConfirmDeleteIdea(null);
+    showToast({
+      message: `"${idea.title.length > 28 ? idea.title.slice(0, 28) + '…' : idea.title}" deleted`,
+      type: 'danger',
+      action: {
+        label: 'Undo',
+        onPress: () => addIdea({ ...idea }),
+      },
+    });
   }
 
   return (
@@ -96,8 +104,8 @@ export default function IdeaScreen() {
             <IdeaCard
               key={idea.id}
               idea={idea}
-              onMakeTodo={() => setConfirmMakeTodo(idea)}
-              onDelete={() => setConfirmDeleteIdea(idea)}
+              onMakeTodo={() => handleMakeTodo(idea)}
+              onDelete={() => handleDeleteIdea(idea)}
             />
           ))
         )}
@@ -169,29 +177,6 @@ export default function IdeaScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-
-      {/* Confirm: Make todo */}
-      <ConfirmDialog
-        visible={!!confirmMakeTodo}
-        title="Move to Todo?"
-        message={`Move "${confirmMakeTodo?.title}" to the Unscheduled bucket?`}
-        confirmLabel="Yes"
-        cancelLabel="No"
-        onConfirm={() => confirmMakeTodo && handleMakeTodo(confirmMakeTodo)}
-        onCancel={() => setConfirmMakeTodo(null)}
-      />
-
-      {/* Confirm: Delete idea */}
-      <ConfirmDialog
-        visible={!!confirmDeleteIdea}
-        title="Delete Idea?"
-        message="This will permanently delete this idea."
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        destructive
-        onConfirm={() => confirmDeleteIdea && handleDeleteIdea(confirmDeleteIdea)}
-        onCancel={() => setConfirmDeleteIdea(null)}
-      />
     </View>
   );
 }

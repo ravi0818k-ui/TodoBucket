@@ -9,6 +9,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useApp } from '../context/AppContext';
+import { useToast } from '../context/ToastContext';
 import { Task } from '../types';
 import { Colors, Radius, Spacing, Typography, Shadow } from '../constants/theme';
 
@@ -73,7 +74,8 @@ function CompletedCard({ task, faded, onCheck, onDelete }: CardProps) {
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function CompletedScreen() {
-  const { state, updateTask, deleteTask } = useApp();
+  const { state, updateTask, deleteTask, addTask } = useApp();
+  const { showToast } = useToast();
 
   const completed = [...state.tasks.filter(t => t.status === 'completed')].sort(
     (a, b) => new Date(b.completedAt ?? 0).getTime() - new Date(a.completedAt ?? 0).getTime()
@@ -83,7 +85,6 @@ export default function CompletedScreen() {
   const older = completed.filter(t => !t.completedAt || !isRecent(t.completedAt));
 
   const [confirmUnarchive, setConfirmUnarchive] = useState<Task | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<Task | null>(null);
 
   function handleUnarchive(task: Task) {
     updateTask({
@@ -94,11 +95,20 @@ export default function CompletedScreen() {
       scheduledTime: undefined,
     });
     setConfirmUnarchive(null);
+    showToast({ message: 'Task restored to Home', type: 'success' });
   }
 
+  // No confirm dialog — delete immediately with undo
   function handleDelete(task: Task) {
     deleteTask(task.id);
-    setConfirmDelete(null);
+    showToast({
+      message: `"${task.title.length > 28 ? task.title.slice(0, 28) + '…' : task.title}" deleted`,
+      type: 'danger',
+      action: {
+        label: 'Undo',
+        onPress: () => addTask({ ...task }),
+      },
+    });
   }
 
   return (
@@ -139,7 +149,7 @@ export default function CompletedScreen() {
                     key={task.id}
                     task={task}
                     onCheck={() => setConfirmUnarchive(task)}
-                    onDelete={() => setConfirmDelete(task)}
+                    onDelete={() => handleDelete(task)}
                   />
                 ))}
               </View>
@@ -154,7 +164,7 @@ export default function CompletedScreen() {
                     task={task}
                     faded
                     onCheck={() => setConfirmUnarchive(task)}
-                    onDelete={() => setConfirmDelete(task)}
+                    onDelete={() => handleDelete(task)}
                   />
                 ))}
               </View>
@@ -173,17 +183,6 @@ export default function CompletedScreen() {
         cancelLabel="No"
         onConfirm={() => confirmUnarchive && handleUnarchive(confirmUnarchive)}
         onCancel={() => setConfirmUnarchive(null)}
-      />
-
-      <ConfirmDialog
-        visible={!!confirmDelete}
-        title="Permanently Delete?"
-        message="This action will permanently delete this record and cannot be undone."
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        destructive
-        onConfirm={() => confirmDelete && handleDelete(confirmDelete)}
-        onCancel={() => setConfirmDelete(null)}
       />
     </View>
   );

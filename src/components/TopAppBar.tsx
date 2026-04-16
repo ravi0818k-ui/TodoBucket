@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -32,9 +32,11 @@ export default function TopAppBar({ showBack, showSettings = true, showMenu, rig
             </TouchableOpacity>
           )}
           {showMenu && (
-            <TouchableOpacity style={styles.iconBtn} activeOpacity={0.7}>
-              <MaterialCommunityIcons name="menu" size={24} color="#64748b" />
-            </TouchableOpacity>
+            <Image
+              source={require('../../assets/icon.png')}
+              style={styles.appIcon}
+              resizeMode="contain"
+            />
           )}
           <Text style={styles.logo}>Todo Bucket</Text>
         </View>
@@ -80,6 +82,11 @@ const styles = StyleSheet.create({
   iconBtn: {
     padding: 8,
     borderRadius: 20,
+  },
+  appIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
   },
   logo: {
     fontSize: 20,

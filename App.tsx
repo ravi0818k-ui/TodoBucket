@@ -18,6 +18,7 @@ import {
 } from '@expo-google-fonts/manrope';
 
 import { AppProvider, useApp } from './src/context/AppContext';
+import { ToastProvider } from './src/context/ToastContext';
 import RootNavigator from './src/navigation/RootNavigator';
 import { Colors } from './src/constants/theme';
 import { navigationRef, navigateToHome } from './src/navigation/navigationRef';
@@ -70,7 +71,9 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AppProvider>
-          <AppContent />
+          <ToastProvider>
+            <AppContent />
+          </ToastProvider>
         </AppProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

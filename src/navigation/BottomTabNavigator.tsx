@@ -23,11 +23,11 @@ export type BottomTabParamList = {
 const Tab = createBottomTabNavigator<BottomTabParamList>();
 
 const TAB_ITEMS = [
-  { name: 'Home',      label: 'Home',      icon: 'home-variant',   iconActive: 'home-variant' },
-  { name: 'Scheduled', label: 'Scheduled', icon: 'calendar-blank',  iconActive: 'calendar-blank' },
-  { name: 'Idea',      label: 'Idea',      icon: 'lightbulb-outline', iconActive: 'lightbulb' },
-  { name: 'Report',    label: 'Report',    icon: 'chart-bar',       iconActive: 'chart-bar' },
-  { name: 'Completed', label: 'Completed', icon: 'check-circle-outline', iconActive: 'check-circle' },
+  { name: 'Home',      label: 'Home',     icon: 'home-variant',        iconActive: 'home-variant' },
+  { name: 'Scheduled', label: 'Plan',     icon: 'calendar-blank',      iconActive: 'calendar-blank' },
+  { name: 'Idea',      label: 'Idea',     icon: 'lightbulb-outline',   iconActive: 'lightbulb' },
+  { name: 'Report',    label: 'Report',   icon: 'chart-bar',           iconActive: 'chart-bar' },
+  { name: 'Completed', label: 'Done',     icon: 'check-circle-outline', iconActive: 'check-circle' },
 ] as const;
 
 function CustomTabBar({ state, navigation }: BottomTabBarProps) {
@@ -50,7 +50,10 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
                 size={22}
                 color={focused ? Colors.primary : '#64748b'}
               />
-              <Text style={[styles.tabLabel, focused && styles.tabLabelActive]}>
+              <Text
+                style={[styles.tabLabel, focused && styles.tabLabelActive]}
+                numberOfLines={1}
+              >
                 {item.label}
               </Text>
             </TouchableOpacity>

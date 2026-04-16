@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useApp } from '../context/AppContext';
+import { useToast } from '../context/ToastContext';
 import { Task, Priority } from '../types';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
 
@@ -24,6 +25,11 @@ function formatGroupDate(isoDate: string): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 }
 
+function fmtDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
 function groupByDate(tasks: Task[]): { date: string; tasks: Task[] }[] {
   const map = new Map<string, Task[]>();
   for (const task of tasks) {
@@ -40,6 +46,7 @@ function groupByDate(tasks: Task[]): { date: string; tasks: Task[] }[] {
 
 export default function ScheduledScreen() {
   const { state, addTask, updateTask, deleteTask } = useApp();
+  const { showToast } = useToast();
 
   const scheduled = state.tasks.filter(t => t.status === 'scheduled');
   const groups = groupByDate(scheduled);
@@ -47,9 +54,6 @@ export default function ScheduledScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [confirmComplete, setConfirmComplete] = useState<Task | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<Task | null>(null);
-
-  // ── Modal handlers ────────────────────────────────────────────────────────
 
   function openEdit(task: Task) {
     setEditingTask(task);
@@ -71,18 +75,22 @@ export default function ScheduledScreen() {
         scheduledDate: data.scheduledDate ?? editingTask.scheduledDate,
         scheduledTime: data.scheduledTime ?? editingTask.scheduledTime,
       });
+      showToast({ message: 'Task updated', type: 'info' });
     } else {
       const { randomUUID } = require('expo-crypto');
+      const scheduledDate = data.scheduledDate;
       addTask({
         id: randomUUID(),
         title: data.title!,
         description: data.description,
         priority: data.priority as Priority | undefined,
         status: 'scheduled',
-        scheduledDate: data.scheduledDate,
+        scheduledDate,
         scheduledTime: data.scheduledTime,
         createdAt: new Date().toISOString(),
       });
+      const label = scheduledDate ? `Scheduled for ${fmtDate(scheduledDate)}` : 'Task scheduled';
+      showToast({ message: label, type: 'success' });
     }
     setModalVisible(false);
     setEditingTask(null);
@@ -91,14 +99,21 @@ export default function ScheduledScreen() {
   function handleComplete(task: Task) {
     updateTask({ ...task, status: 'completed', completedAt: new Date().toISOString() });
     setConfirmComplete(null);
+    showToast({ message: 'Moved to Completed', type: 'success' });
   }
 
+  // No confirm dialog — delete immediately with undo
   function handleDelete(task: Task) {
     deleteTask(task.id);
-    setConfirmDelete(null);
+    showToast({
+      message: `"${task.title.length > 28 ? task.title.slice(0, 28) + '…' : task.title}" deleted`,
+      type: 'danger',
+      action: {
+        label: 'Undo',
+        onPress: () => addTask({ ...task }),
+      },
+    });
   }
-
-  // ── Render ────────────────────────────────────────────────────────────────
 
   return (
     <View style={styles.screen}>
@@ -139,7 +154,7 @@ export default function ScheduledScreen() {
                   task={task}
                   onCheck={() => setConfirmComplete(task)}
                   onEdit={() => openEdit(task)}
-                  onDelete={() => setConfirmDelete(task)}
+                  onDelete={() => handleDelete(task)}
                   onSchedule={undefined}
                 />
               ))}
@@ -168,17 +183,6 @@ export default function ScheduledScreen() {
         cancelLabel="No"
         onConfirm={() => confirmComplete && handleComplete(confirmComplete)}
         onCancel={() => setConfirmComplete(null)}
-      />
-
-      <ConfirmDialog
-        visible={!!confirmDelete}
-        title="Delete Task?"
-        message="This will permanently delete the task and cannot be undone."
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        destructive
-        onConfirm={() => confirmDelete && handleDelete(confirmDelete)}
-        onCancel={() => setConfirmDelete(null)}
       />
     </View>
   );
