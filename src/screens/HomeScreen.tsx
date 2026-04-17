@@ -1,13 +1,22 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { randomUUID } from 'expo-crypto';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { Task, Priority } from '../types';
-import { Colors, Spacing, Typography } from '../constants/theme';
+import { Colors, Spacing, Typography, Radius } from '../constants/theme';
+import { scheduleTaskReminder, cancelTaskReminder } from '../services/notifications';
 
 import TopAppBar from '../components/TopAppBar';
 import TaskCard from '../components/TaskCard';
@@ -18,10 +27,15 @@ import EmptyState from '../components/EmptyState';
 import { BottomTabParamList } from '../navigation/BottomTabNavigator';
 
 type NavProp = BottomTabNavigationProp<BottomTabParamList>;
+type SortKey = 'none' | 'date-asc' | 'date-desc' | 'p1' | 'p2' | 'p3' | 'p4' | 'p5';
 
 function fmtDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function truncate(s: string, n = 28): string {
+  return s.length > n ? s.slice(0, n) + '…' : s;
 }
 
 export default function HomeScreen() {
@@ -29,8 +43,48 @@ export default function HomeScreen() {
   const { showToast } = useToast();
   const navigation = useNavigation<NavProp>();
 
-  const unscheduled = state.tasks.filter(t => t.status === 'unscheduled');
+  // ── Filter + Sort ─────────────────────────────────────────────────────────
+  const [searchVisible, setSearchVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortVisible, setSortVisible] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>('none');
 
+  let unscheduled = state.tasks.filter(t => t.status === 'unscheduled');
+
+  if (searchQuery.trim()) {
+    const q = searchQuery.toLowerCase();
+    unscheduled = unscheduled.filter(
+      t =>
+        t.title.toLowerCase().includes(q) ||
+        (t.description?.toLowerCase().includes(q) ?? false)
+    );
+  }
+
+  if (sortKey === 'date-asc') {
+    unscheduled = [...unscheduled].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+  } else if (sortKey === 'date-desc') {
+    unscheduled = [...unscheduled].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  } else if (sortKey === 'p1') {
+    unscheduled = unscheduled.filter(t => t.priority === 1);
+  } else if (sortKey === 'p2') {
+    unscheduled = unscheduled.filter(t => t.priority === 2);
+  } else if (sortKey === 'p3') {
+    unscheduled = unscheduled.filter(t => t.priority === 3);
+  } else if (sortKey === 'p4') {
+    unscheduled = unscheduled.filter(t => t.priority === 4);
+  } else if (sortKey === 'p5') {
+    unscheduled = unscheduled.filter(t => t.priority === 5);
+  }
+
+  function handleSortChip(key: SortKey) {
+    setSortKey(prev => (prev === key ? 'p1' : key));
+  }
+
+  // ── Modal state ───────────────────────────────────────────────────────────
   const [modalVisible, setModalVisible] = useState(false);
   const [modalMode, setModalMode] = useState<TaskFormMode>('add');
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -54,7 +108,7 @@ export default function HomeScreen() {
     setModalVisible(true);
   }
 
-  function handleSave(data: Partial<Task>) {
+  async function handleSave(data: Partial<Task>) {
     if (modalMode === 'add') {
       addTask({
         id: randomUUID(),
@@ -74,6 +128,12 @@ export default function HomeScreen() {
       });
       showToast({ message: 'Task updated', type: 'info' });
     } else if (modalMode === 'schedule' && editingTask) {
+      if (editingTask.notificationId) cancelTaskReminder(editingTask.notificationId);
+      let notificationId: string | undefined;
+      if (data.scheduledDate && data.scheduledTime) {
+        const id = await scheduleTaskReminder(data.title!, data.scheduledDate, data.scheduledTime);
+        notificationId = id ?? undefined;
+      }
       updateTask({
         ...editingTask,
         title: data.title!,
@@ -82,6 +142,7 @@ export default function HomeScreen() {
         status: 'scheduled',
         scheduledDate: data.scheduledDate,
         scheduledTime: data.scheduledTime,
+        notificationId,
       });
       const label = data.scheduledDate ? `Scheduled for ${fmtDate(data.scheduledDate)}` : 'Task scheduled';
       showToast({ message: label, type: 'success' });
@@ -91,20 +152,28 @@ export default function HomeScreen() {
   }
 
   function handleComplete(task: Task) {
-    updateTask({ ...task, status: 'completed', completedAt: new Date().toISOString() });
+    if (task.notificationId) cancelTaskReminder(task.notificationId);
+    updateTask({ ...task, status: 'completed', completedAt: new Date().toISOString(), notificationId: undefined });
     setConfirmComplete(null);
     showToast({ message: 'Moved to Completed', type: 'success' });
   }
 
-  // No confirm dialog — delete immediately with undo
   function handleDelete(task: Task) {
+    if (task.notificationId) cancelTaskReminder(task.notificationId);
     deleteTask(task.id);
     showToast({
-      message: `"${task.title.length > 28 ? task.title.slice(0, 28) + '…' : task.title}" deleted`,
+      message: `"${truncate(task.title)}" deleted`,
       type: 'danger',
       action: {
         label: 'Undo',
-        onPress: () => addTask({ ...task }),
+        onPress: async () => {
+          let notificationId: string | undefined;
+          if (task.scheduledDate && task.scheduledTime) {
+            const id = await scheduleTaskReminder(task.title, task.scheduledDate, task.scheduledTime);
+            notificationId = id ?? undefined;
+          }
+          addTask({ ...task, notificationId });
+        },
       },
     });
   }
@@ -115,6 +184,8 @@ export default function HomeScreen() {
     day: 'numeric',
   });
 
+  const totalUnscheduled = state.tasks.filter(t => t.status === 'unscheduled').length;
+
   return (
     <View style={styles.screen}>
       <TopAppBar showMenu showSettings />
@@ -123,17 +194,97 @@ export default function HomeScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
           <Text style={styles.headerDate}>{today.toUpperCase()}</Text>
           <Text style={styles.headerTitle}>Today's Focus</Text>
         </View>
 
+        {/* Controls row */}
+        <View style={styles.controlsRow}>
+          <Text style={styles.taskCount}>
+            {totalUnscheduled} task{totalUnscheduled !== 1 ? 's' : ''}
+          </Text>
+          <View style={styles.controlBtns}>
+            <TouchableOpacity
+              style={[styles.controlBtn, sortVisible && styles.controlBtnActive]}
+              onPress={() => {
+                if (sortVisible) {
+                  setSortVisible(false);
+                  setSortKey('none');
+                } else {
+                  setSortVisible(true);
+                  setSortKey('p1');
+                }
+              }}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons
+                name="sort-variant"
+                size={18}
+                color={sortVisible ? Colors.primary : Colors.onSurfaceVariant}
+              />
+              <Text style={[styles.controlBtnLabel, sortVisible && styles.controlBtnLabelActive]}>
+                Sort
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.controlBtn, searchVisible && styles.controlBtnActive]}
+              onPress={() => {
+                setSearchVisible(v => !v);
+                if (searchVisible) setSearchQuery('');
+              }}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons
+                name="magnify"
+                size={18}
+                color={searchVisible ? Colors.primary : Colors.onSurfaceVariant}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Sort chips */}
+        {sortVisible && (
+          <View style={styles.sortChips}>
+            <SortChip label="Date ↑"  active={sortKey === 'date-asc'}  onPress={() => handleSortChip('date-asc')} />
+            <SortChip label="Date ↓"  active={sortKey === 'date-desc'} onPress={() => handleSortChip('date-desc')} />
+            <SortChip label="P1" active={sortKey === 'p1'} onPress={() => handleSortChip('p1')} />
+            <SortChip label="P2" active={sortKey === 'p2'} onPress={() => handleSortChip('p2')} />
+            <SortChip label="P3" active={sortKey === 'p3'} onPress={() => handleSortChip('p3')} />
+            <SortChip label="P4" active={sortKey === 'p4'} onPress={() => handleSortChip('p4')} />
+            <SortChip label="P5" active={sortKey === 'p5'} onPress={() => handleSortChip('p5')} />
+          </View>
+        )}
+
+        {/* Search bar */}
+        {searchVisible && (
+          <View style={styles.searchBar}>
+            <MaterialCommunityIcons name="magnify" size={18} color={Colors.outline} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by title or description…"
+              placeholderTextColor={Colors.outline}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoFocus
+              returnKeyType="search"
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')} activeOpacity={0.7}>
+                <MaterialCommunityIcons name="close-circle" size={18} color={Colors.outline} />
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
         {unscheduled.length === 0 ? (
           <EmptyState
             icon="checkbox-blank-circle-outline"
-            title="All clear!"
-            subtitle="Tap the + button to add your first task."
+            title={searchQuery ? 'No results found' : 'All clear!'}
+            subtitle={searchQuery ? 'Try a different search term.' : 'Tap the + button to add your first task.'}
           />
         ) : (
           unscheduled.map(task => (
@@ -174,11 +325,35 @@ export default function HomeScreen() {
   );
 }
 
+// ── Sort chip ─────────────────────────────────────────────────────────────────
+
+function SortChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={[styles.chip, active && styles.chipActive]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+// ── Styles ────────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.surface },
   scroll: { flex: 1 },
   content: { paddingHorizontal: Spacing.md, paddingTop: Spacing.md, flexGrow: 1 },
-  header: { marginBottom: Spacing.lg },
+  header: { marginBottom: Spacing.sm },
   headerDate: {
     fontSize: 10,
     fontFamily: Typography.fontBodySemiBold,
@@ -191,6 +366,87 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontHeadline,
     color: Colors.onSurface,
     letterSpacing: -0.5,
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    marginBottom: Spacing.sm,
+  },
+  taskCount: {
+    fontSize: 13,
+    fontFamily: Typography.fontBodyMedium,
+    color: Colors.onSurfaceVariant,
+  },
+  controlBtns: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  controlBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceContainerLow,
+  },
+  controlBtnActive: {
+    backgroundColor: Colors.primaryFixed,
+  },
+  controlBtnLabel: {
+    fontSize: 12,
+    fontFamily: Typography.fontBodyMedium,
+    color: Colors.onSurfaceVariant,
+  },
+  controlBtnLabelActive: {
+    color: Colors.primary,
+    fontFamily: Typography.fontBodySemiBold,
+  },
+  sortChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: Spacing.sm,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+  },
+  chipActive: {
+    backgroundColor: Colors.primaryFixed,
+    borderColor: Colors.primary,
+  },
+  chipLabel: {
+    fontSize: 13,
+    fontFamily: Typography.fontBodyMedium,
+    color: Colors.onSurfaceVariant,
+  },
+  chipLabelActive: {
+    color: Colors.primary,
+    fontFamily: Typography.fontBodySemiBold,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.surfaceContainerLow,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+    marginBottom: Spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: Typography.fontBody,
+    color: Colors.onSurface,
+    padding: 0,
   },
   bottomPad: { height: 120 },
 });

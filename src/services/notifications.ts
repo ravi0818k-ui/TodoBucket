@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { NOTIFICATION_IDENTIFIER } from '../constants/keys';
+import { NOTIFICATION_IDENTIFIER, TASK_REMINDER_CHANNEL } from '../constants/keys';
 import { loadTasks } from './storage';
 
 Notifications.setNotificationHandler({
@@ -28,6 +28,61 @@ export async function setupAndroidChannel(): Promise<void> {
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#005bbf',
     });
+    await Notifications.setNotificationChannelAsync(TASK_REMINDER_CHANNEL, {
+      name: 'Task Reminders',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#005bbf',
+    });
+  }
+}
+
+// ── Per-task reminder ─────────────────────────────────────────────────────────
+
+/**
+ * Schedules a one-time notification at the task's scheduled date+time.
+ * Returns the notification identifier, or null if scheduling is not possible
+ * (past time, no permission, or missing date/time).
+ */
+export async function scheduleTaskReminder(
+  title: string,
+  scheduledDate: string,
+  scheduledTime: string
+): Promise<string | null> {
+  const [y, m, d] = scheduledDate.split('-').map(Number);
+  const [h, min] = scheduledTime.split(':').map(Number);
+  const triggerDate = new Date(y, m - 1, d, h, min, 0);
+
+  // Don't schedule if the time is already in the past
+  if (triggerDate <= new Date()) return null;
+
+  const granted = await requestNotificationPermission();
+  if (!granted) return null;
+
+  const id = await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Todo Bucket',
+      body: `Complete your task: ${title}`,
+      sound: true,
+      ...(Platform.OS === 'android' ? { channelId: TASK_REMINDER_CHANNEL } : {}),
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: triggerDate,
+    },
+  });
+
+  return id;
+}
+
+/**
+ * Cancels a previously scheduled per-task notification.
+ */
+export async function cancelTaskReminder(notificationId: string): Promise<void> {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(notificationId);
+  } catch {
+    // Notification may have already fired or never existed
   }
 }
 

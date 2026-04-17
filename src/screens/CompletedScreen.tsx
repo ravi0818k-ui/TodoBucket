@@ -11,6 +11,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { Task } from '../types';
+import { scheduleTaskReminder, cancelTaskReminder } from '../services/notifications';
 import { Colors, Radius, Spacing, Typography, Shadow } from '../constants/theme';
 
 import TopAppBar from '../components/TopAppBar';
@@ -100,13 +101,21 @@ export default function CompletedScreen() {
 
   // No confirm dialog — delete immediately with undo
   function handleDelete(task: Task) {
+    if (task.notificationId) cancelTaskReminder(task.notificationId);
     deleteTask(task.id);
     showToast({
       message: `"${task.title.length > 28 ? task.title.slice(0, 28) + '…' : task.title}" deleted`,
       type: 'danger',
       action: {
         label: 'Undo',
-        onPress: () => addTask({ ...task }),
+        onPress: async () => {
+          let notificationId: string | undefined;
+          if (task.scheduledDate && task.scheduledTime) {
+            const id = await scheduleTaskReminder(task.title, task.scheduledDate, task.scheduledTime);
+            notificationId = id ?? undefined;
+          }
+          addTask({ ...task, notificationId });
+        },
       },
     });
   }

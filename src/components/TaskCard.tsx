@@ -22,6 +22,7 @@ interface Props {
   onEdit: () => void;
   onDelete: () => void;
   onSchedule?: () => void;
+  onReschedule?: () => void;
 }
 
 function formatScheduledLabel(task: Task): string {
@@ -43,7 +44,7 @@ function formatScheduledLabel(task: Task): string {
   return label;
 }
 
-export default function TaskCard({ task, onCheck, onEdit, onDelete, onSchedule }: Props) {
+export default function TaskCard({ task, onCheck, onEdit, onDelete, onSchedule, onReschedule }: Props) {
   const [expanded, setExpanded] = useState(false);
 
   function toggleExpand() {
@@ -81,6 +82,15 @@ export default function TaskCard({ task, onCheck, onEdit, onDelete, onSchedule }
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{statusLabel}</Text>
             </View>
+            {!!task.scheduledTime && (
+              <View style={styles.badge}>
+                <MaterialCommunityIcons
+                  name="bell-outline"
+                  size={11}
+                  color={Colors.onSurfaceVariant}
+                />
+              </View>
+            )}
           </View>
         </View>
 
@@ -108,6 +118,12 @@ export default function TaskCard({ task, onCheck, onEdit, onDelete, onSchedule }
               <TouchableOpacity style={styles.actionBtn} onPress={onSchedule} activeOpacity={0.8}>
                 <MaterialCommunityIcons name="calendar-plus" size={16} color={Colors.onSurface} />
                 <Text style={styles.actionBtnText}>Schedule</Text>
+              </TouchableOpacity>
+            )}
+            {onReschedule && (
+              <TouchableOpacity style={styles.actionBtn} onPress={onReschedule} activeOpacity={0.8}>
+                <MaterialCommunityIcons name="calendar-clock" size={16} color={Colors.onSurface} />
+                <Text style={styles.actionBtnText}>Reschedule</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity

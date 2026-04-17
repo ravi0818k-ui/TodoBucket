@@ -5,3 +5,4 @@ export const STORAGE_KEYS = {
 } as const;
 
 export const NOTIFICATION_IDENTIFIER = 'todo_bucket_daily_reminder';
+export const TASK_REMINDER_CHANNEL = 'todo_bucket_task_reminder';

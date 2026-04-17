@@ -46,6 +46,7 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
   const [scheduledTime, setScheduledTime] = useState<Date>(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [timeEnabled, setTimeEnabled] = useState(false);
 
   // Prefill when editing
   useEffect(() => {
@@ -66,8 +67,10 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
         const t = new Date();
         t.setHours(h, min, 0);
         setScheduledTime(t);
+        setTimeEnabled(true);
       } else {
         setScheduledTime(new Date());
+        setTimeEnabled(false);
       }
     }
     if (!visible) {
@@ -80,6 +83,7 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
       setScheduledTime(new Date());
       setShowDatePicker(false);
       setShowTimePicker(false);
+      setTimeEnabled(false);
     }
   }, [visible, initialTask]);
 
@@ -100,9 +104,13 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
       const m = String(scheduledDate.getMonth() + 1).padStart(2, '0');
       const d = String(scheduledDate.getDate()).padStart(2, '0');
       data.scheduledDate = `${y}-${m}-${d}`;
-      const h = String(scheduledTime.getHours()).padStart(2, '0');
-      const min = String(scheduledTime.getMinutes()).padStart(2, '0');
-      data.scheduledTime = `${h}:${min}`;
+      if (timeEnabled) {
+        const h = String(scheduledTime.getHours()).padStart(2, '0');
+        const min = String(scheduledTime.getMinutes()).padStart(2, '0');
+        data.scheduledTime = `${h}:${min}`;
+      } else {
+        data.scheduledTime = undefined;
+      }
     }
     onSave(data);
   }
@@ -183,22 +191,35 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
                   <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.outline} />
                 </TouchableOpacity>
 
-                <Text style={[styles.label, { marginTop: Spacing.sm }]}>Time (optional)</Text>
-                <TouchableOpacity
-                  style={styles.pickerBtn}
-                  onPress={() => setShowTimePicker(true)}
-                  activeOpacity={0.8}
-                >
-                  <MaterialCommunityIcons name="clock-outline" size={20} color={Colors.primary} />
-                  <Text style={styles.pickerBtnText}>
-                    {scheduledTime.toLocaleTimeString('en-US', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: true,
-                    })}
-                  </Text>
-                  <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.outline} />
-                </TouchableOpacity>
+                <View style={styles.timeToggleRow}>
+                  <View style={styles.timeToggleLeft}>
+                    <MaterialCommunityIcons name="bell-outline" size={20} color={Colors.onSurfaceVariant} />
+                    <Text style={styles.timeToggleLabel}>Remind me at</Text>
+                  </View>
+                  <Switch
+                    value={timeEnabled}
+                    onValueChange={setTimeEnabled}
+                    trackColor={{ false: Colors.outlineVariant, true: Colors.primaryContainer }}
+                    thumbColor={Colors.white}
+                  />
+                </View>
+                {timeEnabled && (
+                  <TouchableOpacity
+                    style={styles.pickerBtn}
+                    onPress={() => setShowTimePicker(true)}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="clock-outline" size={20} color={Colors.primary} />
+                    <Text style={styles.pickerBtnText}>
+                      {scheduledTime.toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true,
+                      })}
+                    </Text>
+                    <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.outline} />
+                  </TouchableOpacity>
+                )}
 
                 {showDatePicker && (
                   <DateTimePicker
@@ -322,6 +343,24 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   toggleLabel: {
+    fontSize: 14,
+    fontFamily: Typography.fontBodyMedium,
+    color: Colors.onSurface,
+  },
+  timeToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.sm,
+    paddingVertical: 4,
+  },
+  timeToggleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  timeToggleLabel: {
     fontSize: 14,
     fontFamily: Typography.fontBodyMedium,
     color: Colors.onSurface,
