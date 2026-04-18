@@ -3,6 +3,7 @@ export const STORAGE_KEYS = {
   IDEAS: 'todo_bucket_ideas',
   RECURRING: 'todo_bucket_recurring',
   SETTINGS: 'todo_bucket_settings',
+  TAGS: 'todo_bucket_tags',
 } as const;
 
 export const NOTIFICATION_IDENTIFIER = 'todo_bucket_daily_reminder';

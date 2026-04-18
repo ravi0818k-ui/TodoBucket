@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { TAGS, TAG_COLORS, TagName } from '../constants/tags';
-import { Colors, Radius, Typography } from '../constants/theme';
+import { useApp } from '../context/AppContext';
+import { useTheme } from '../context/ThemeContext';
+import { AppColors } from '../constants/themes';
+import { Radius, Typography } from '../constants/theme';
 
 interface Props {
   selected: string[];
@@ -9,28 +11,31 @@ interface Props {
 }
 
 export default function TagSelector({ selected, onChange }: Props) {
-  function toggle(tag: TagName) {
-    onChange(selected.includes(tag) ? [] : [tag]);
+  const { state } = useApp();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+  function toggle(name: string) {
+    onChange(selected.includes(name) ? [] : [name]);
   }
 
   return (
     <View style={styles.row}>
-      {TAGS.map(tag => {
-        const active = selected.includes(tag);
-        const colors = TAG_COLORS[tag];
+      {state.customTags.map(tag => {
+        const active = selected.includes(tag.name);
         return (
           <TouchableOpacity
-            key={tag}
+            key={tag.id}
             style={[
               styles.chip,
-              active && { backgroundColor: colors.bg, borderColor: colors.dot },
+              active && { backgroundColor: tag.color + '1a', borderColor: tag.color },
             ]}
-            onPress={() => toggle(tag)}
+            onPress={() => toggle(tag.name)}
             activeOpacity={0.75}
           >
-            <View style={[styles.dot, { backgroundColor: colors.dot }]} />
-            <Text style={[styles.label, active && { color: colors.text, fontFamily: Typography.fontBodySemiBold }]}>
-              {tag}
+            <View style={[styles.dot, { backgroundColor: tag.color }]} />
+            <Text style={[styles.label, active && { color: tag.color, fontFamily: Typography.fontBodySemiBold }]}>
+              {tag.name}
             </Text>
           </TouchableOpacity>
         );
@@ -39,32 +44,17 @@ export default function TagSelector({ selected, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: Colors.outlineVariant,
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  label: {
-    fontSize: 13,
-    fontFamily: Typography.fontBodyMedium,
-    color: Colors.onSurfaceVariant,
-  },
-});
+function createStyles(c: AppColors) {
+  return StyleSheet.create({
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+    chip: {
+      flexDirection: 'row', alignItems: 'center', gap: 5,
+      paddingHorizontal: 12, paddingVertical: 7,
+      borderRadius: Radius.full,
+      backgroundColor: c.surfaceContainerLow,
+      borderWidth: 1, borderColor: c.outlineVariant,
+    },
+    dot: { width: 7, height: 7, borderRadius: 4 },
+    label: { fontSize: 13, fontFamily: Typography.fontBodyMedium, color: c.onSurfaceVariant },
+  });
+}

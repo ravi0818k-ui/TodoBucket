@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Task, Idea, AppSettings, RecurringTask } from '../types';
+import { Task, Idea, AppSettings, RecurringTask, CustomTag } from '../types';
 import { STORAGE_KEYS } from '../constants/keys';
 
 // ─── Tasks ────────────────────────────────────────────────────────────────────
@@ -67,16 +67,40 @@ export async function saveRecurring(tasks: RecurringTask[]): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEYS.RECURRING, JSON.stringify(tasks));
 }
 
+// ─── Custom Tags ──────────────────────────────────────────────────────────────
+
+export const DEFAULT_TAGS: CustomTag[] = [
+  { id: '1', name: 'Study',    color: '#3b82f6' },
+  { id: '2', name: 'YouTube',  color: '#ef4444' },
+  { id: '3', name: 'Personal', color: '#8b5cf6' },
+  { id: '4', name: 'Job',      color: '#f59e0b' },
+  { id: '5', name: 'Grocery',  color: '#22c55e' },
+];
+
+export async function loadTags(): Promise<CustomTag[]> {
+  try {
+    const json = await AsyncStorage.getItem(STORAGE_KEYS.TAGS);
+    return json ? JSON.parse(json) : DEFAULT_TAGS;
+  } catch {
+    return DEFAULT_TAGS;
+  }
+}
+
+export async function saveTags(tags: CustomTag[]): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEYS.TAGS, JSON.stringify(tags));
+}
+
 // ─── Full Load ────────────────────────────────────────────────────────────────
 
 export async function loadAll() {
-  const [tasks, ideas, recurringTasks, settings] = await Promise.all([
+  const [tasks, ideas, recurringTasks, settings, customTags] = await Promise.all([
     loadTasks(),
     loadIdeas(),
     loadRecurring(),
     loadSettings(),
+    loadTags(),
   ]);
-  return { tasks, ideas, recurringTasks, settings };
+  return { tasks, ideas, recurringTasks, settings, customTags };
 }
 
 // ─── Erase All ────────────────────────────────────────────────────────────────
@@ -87,6 +111,7 @@ export async function eraseAll(): Promise<void> {
     STORAGE_KEYS.IDEAS,
     STORAGE_KEYS.RECURRING,
     STORAGE_KEYS.SETTINGS,
+    STORAGE_KEYS.TAGS,
   ]);
 }
 

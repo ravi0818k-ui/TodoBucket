@@ -20,6 +20,7 @@ export interface Idea {
   id: string;
   title: string;
   description?: string;
+  imageUri?: string;
   createdAt: string;        // ISO timestamp
 }
 
@@ -41,12 +42,20 @@ export interface RecurringTask {
 export interface AppSettings {
   notificationEnabled: boolean;
   notificationTime?: string; // "HH:MM" 24h
+  theme?: string;            // ThemeName, defaults to 'pebble'
+}
+
+export interface CustomTag {
+  id: string;
+  name: string;
+  color: string; // hex dot/accent color
 }
 
 export interface AppState {
   tasks: Task[];
   ideas: Idea[];
   recurringTasks: RecurringTask[];
+  customTags: CustomTag[];
   settings: AppSettings;
   isLoaded: boolean;
 }
@@ -61,5 +70,9 @@ export type AppAction =
   | { type: 'ADD_RECURRING'; payload: RecurringTask }
   | { type: 'UPDATE_RECURRING'; payload: RecurringTask }
   | { type: 'DELETE_RECURRING'; payload: string }
+  | { type: 'ADD_TAG'; payload: CustomTag }
+  | { type: 'UPDATE_TAG'; payload: CustomTag }
+  | { type: 'DELETE_TAG'; payload: string }
+  | { type: 'REORDER_TAGS'; payload: CustomTag[] }
   | { type: 'UPDATE_SETTINGS'; payload: Partial<AppSettings> }
   | { type: 'RESET_ALL' };

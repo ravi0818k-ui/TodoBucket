@@ -1,13 +1,8 @@
-import React from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Pressable,
-} from 'react-native';
-import { Colors, Radius, Spacing, Typography } from '../constants/theme';
+import React, { useMemo } from 'react';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, Pressable } from 'react-native';
+import { Radius, Spacing, Typography } from '../constants/theme';
+import { AppColors } from '../constants/themes';
+import { useTheme } from '../context/ThemeContext';
 
 interface Props {
   visible: boolean;
@@ -21,15 +16,13 @@ interface Props {
 }
 
 export default function ConfirmDialog({
-  visible,
-  title,
-  message,
-  confirmLabel = 'Yes',
-  cancelLabel = 'No',
-  destructive = false,
-  onConfirm,
-  onCancel,
+  visible, title, message,
+  confirmLabel = 'Yes', cancelLabel = 'No',
+  destructive = false, onConfirm, onCancel,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
       <Pressable style={styles.overlay} onPress={onCancel}>
@@ -56,75 +49,39 @@ export default function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(25,28,29,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: Colors.surfaceContainerLowest,
-    borderRadius: Radius.xxl,
-    padding: Spacing.lg,
-    shadowColor: '#191c1d',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.18,
-    shadowRadius: 32,
-    elevation: 12,
-  },
-  title: {
-    fontSize: 18,
-    fontFamily: Typography.fontHeadline,
-    color: Colors.onSurface,
-    marginBottom: Spacing.xs,
-  },
-  message: {
-    fontSize: 14,
-    fontFamily: Typography.fontBody,
-    color: Colors.onSurfaceVariant,
-    lineHeight: 20,
-    marginBottom: Spacing.lg,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    justifyContent: 'flex-end',
-  },
-  cancelBtn: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: 10,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceContainerHigh,
-  },
-  cancelLabel: {
-    fontSize: 14,
-    fontFamily: Typography.fontBodySemiBold,
-    color: Colors.onSurfaceVariant,
-  },
-  confirmBtn: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: 10,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.primary,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  confirmBtnDestructive: {
-    backgroundColor: Colors.tertiaryContainer,
-  },
-  confirmLabel: {
-    fontSize: 14,
-    fontFamily: Typography.fontBodySemiBold,
-    color: Colors.onPrimary,
-  },
-  confirmLabelDestructive: {
-    color: Colors.onTertiary,
-  },
-});
+function createStyles(c: AppColors) {
+  return StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: 'rgba(25,28,29,0.45)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: Spacing.lg,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 360,
+      backgroundColor: c.surfaceContainerLowest,
+      borderRadius: Radius.xxl,
+      padding: Spacing.lg,
+      shadowColor: '#191c1d',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.18,
+      shadowRadius: 32,
+      elevation: 12,
+    },
+    title: { fontSize: 18, fontFamily: Typography.fontHeadline, color: c.onSurface, marginBottom: Spacing.xs },
+    message: { fontSize: 14, fontFamily: Typography.fontBody, color: c.onSurfaceVariant, lineHeight: 20, marginBottom: Spacing.lg },
+    actions: { flexDirection: 'row', gap: Spacing.sm, justifyContent: 'flex-end' },
+    cancelBtn: { paddingHorizontal: Spacing.lg, paddingVertical: 10, borderRadius: Radius.full, backgroundColor: c.surfaceContainerHigh },
+    cancelLabel: { fontSize: 14, fontFamily: Typography.fontBodySemiBold, color: c.onSurfaceVariant },
+    confirmBtn: {
+      paddingHorizontal: Spacing.lg, paddingVertical: 10, borderRadius: Radius.full,
+      backgroundColor: c.primary,
+      shadowColor: c.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4,
+    },
+    confirmBtnDestructive: { backgroundColor: c.tertiaryContainer },
+    confirmLabel: { fontSize: 14, fontFamily: Typography.fontBodySemiBold, color: c.onPrimary },
+    confirmLabelDestructive: { color: c.onTertiary },
+  });
+}

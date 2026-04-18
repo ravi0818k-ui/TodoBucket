@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Modal, View, Text, TextInput, TouchableOpacity,
   StyleSheet, ScrollView, Switch, Platform, Pressable, KeyboardAvoidingView,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors, Radius, Spacing, Typography, Shadow } from '../constants/theme';
+import { Radius, Spacing, Typography, Shadow } from '../constants/theme';
+import { AppColors } from '../constants/themes';
+import { useTheme } from '../context/ThemeContext';
 import { RecurringTask, RecurringFrequency } from '../types';
 
 interface Props {
@@ -37,13 +39,16 @@ function formatTimeLabel(d: Date): string {
 }
 
 export default function RecurringFormModal({ visible, initialTask, onClose, onSave }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [showDesc, setShowDesc] = useState(false);
   const [frequency, setFrequency] = useState<RecurringFrequency>('daily');
   const [time, setTime] = useState<Date>(new Date());
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [dayOfWeek, setDayOfWeek] = useState(1); // Monday default
+  const [dayOfWeek, setDayOfWeek] = useState(1);
   const [dayOfMonth, setDayOfMonth] = useState(1);
   const [month, setMonth] = useState(1);
 
@@ -62,15 +67,8 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
       setTime(d);
     }
     if (!visible) {
-      setTitle('');
-      setDescription('');
-      setShowDesc(false);
-      setFrequency('daily');
-      setTime(new Date());
-      setShowTimePicker(false);
-      setDayOfWeek(1);
-      setDayOfMonth(1);
-      setMonth(1);
+      setTitle(''); setDescription(''); setShowDesc(false); setFrequency('daily');
+      setTime(new Date()); setShowTimePicker(false); setDayOfWeek(1); setDayOfMonth(1); setMonth(1);
     }
   }, [visible, initialTask]);
 
@@ -93,59 +91,44 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
 
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent>
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior="padding"
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
-      >
+      <KeyboardAvoidingView style={styles.overlay} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.header}>
-            <Text style={styles.title}>{isEdit ? 'Edit Recurring' : 'New Recurring Task'}</Text>
+            <Text style={styles.title}>{isEdit ? 'Edit Routine' : 'New Routine'}</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <MaterialCommunityIcons name="close" size={22} color={Colors.outline} />
+              <MaterialCommunityIcons name="close" size={22} color={colors.outline} />
             </TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {/* Title */}
             <Text style={styles.label}>Task Title *</Text>
             <TextInput
               style={styles.input}
               placeholder="What repeats?"
-              placeholderTextColor={Colors.outline}
+              placeholderTextColor={colors.outline}
               value={title}
               onChangeText={setTitle}
             />
 
-            {/* Description toggle */}
             <View style={styles.toggleRow}>
               <View style={styles.toggleLeft}>
-                <MaterialCommunityIcons name="text" size={20} color={Colors.onSurfaceVariant} />
+                <MaterialCommunityIcons name="text" size={20} color={colors.onSurfaceVariant} />
                 <Text style={styles.toggleLabel}>Add Description</Text>
               </View>
-              <Switch
-                value={showDesc}
-                onValueChange={setShowDesc}
-                trackColor={{ false: Colors.outlineVariant, true: Colors.primaryContainer }}
-                thumbColor={Colors.white}
-              />
+              <Switch value={showDesc} onValueChange={setShowDesc} trackColor={{ false: colors.outlineVariant, true: colors.primaryContainer }} thumbColor={colors.white} />
             </View>
             {showDesc && (
               <TextInput
                 style={[styles.input, styles.textarea]}
                 placeholder="Optional details…"
-                placeholderTextColor={Colors.outline}
-                value={description}
-                onChangeText={setDescription}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
+                placeholderTextColor={colors.outline}
+                value={description} onChangeText={setDescription}
+                multiline numberOfLines={3} textAlignVertical="top"
               />
             )}
 
-            {/* Frequency */}
             <Text style={styles.label}>Frequency *</Text>
             <View style={styles.freqRow}>
               {FREQUENCIES.map(f => (
@@ -155,30 +138,18 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
                   onPress={() => setFrequency(f.key)}
                   activeOpacity={0.75}
                 >
-                  <MaterialCommunityIcons
-                    name={f.icon as any}
-                    size={16}
-                    color={frequency === f.key ? Colors.primary : Colors.onSurfaceVariant}
-                  />
-                  <Text style={[styles.freqLabel, frequency === f.key && styles.freqLabelActive]}>
-                    {f.label}
-                  </Text>
+                  <MaterialCommunityIcons name={f.icon as any} size={16} color={frequency === f.key ? colors.primary : colors.onSurfaceVariant} />
+                  <Text style={[styles.freqLabel, frequency === f.key && styles.freqLabelActive]}>{f.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            {/* Weekly: day of week */}
             {frequency === 'weekly' && (
               <>
                 <Text style={styles.label}>Day of Week</Text>
                 <View style={styles.dayRow}>
                   {DAY_NAMES.map((d, i) => (
-                    <TouchableOpacity
-                      key={i}
-                      style={[styles.dayChip, dayOfWeek === i && styles.dayChipActive]}
-                      onPress={() => setDayOfWeek(i)}
-                      activeOpacity={0.75}
-                    >
+                    <TouchableOpacity key={i} style={[styles.dayChip, dayOfWeek === i && styles.dayChipActive]} onPress={() => setDayOfWeek(i)} activeOpacity={0.75}>
                       <Text style={[styles.dayLabel, dayOfWeek === i && styles.dayLabelActive]}>{d}</Text>
                     </TouchableOpacity>
                   ))}
@@ -186,7 +157,6 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
               </>
             )}
 
-            {/* Yearly: pick month first, then day adjusts */}
             {frequency === 'yearly' && (
               <>
                 <Text style={styles.label}>Month</Text>
@@ -198,7 +168,6 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
                       onPress={() => {
                         const newMonth = i + 1;
                         setMonth(newMonth);
-                        // Clamp day if new month has fewer days
                         const max = maxDaysForMonth(newMonth);
                         if (dayOfMonth > max) setDayOfMonth(max);
                       }}
@@ -211,7 +180,6 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
               </>
             )}
 
-            {/* Monthly / Quarterly / Yearly: day of month */}
             {['monthly', 'quarterly', 'yearly'].includes(frequency) && (() => {
               const maxDays = frequency === 'yearly' ? maxDaysForMonth(month) : 31;
               const isFeb29 = frequency === 'yearly' && month === 2 && dayOfMonth === 29;
@@ -222,12 +190,7 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dayNumScroll}>
                     <View style={styles.dayNumRow}>
                       {Array.from({ length: maxDays }, (_, i) => i + 1).map(d => (
-                        <TouchableOpacity
-                          key={d}
-                          style={[styles.numChip, dayOfMonth === d && styles.numChipActive]}
-                          onPress={() => setDayOfMonth(d)}
-                          activeOpacity={0.75}
-                        >
+                        <TouchableOpacity key={d} style={[styles.numChip, dayOfMonth === d && styles.numChipActive]} onPress={() => setDayOfMonth(d)} activeOpacity={0.75}>
                           <Text style={[styles.numLabel, dayOfMonth === d && styles.numLabelActive]}>{d}</Text>
                         </TouchableOpacity>
                       ))}
@@ -236,44 +199,25 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
                   {isFeb29 && (
                     <View style={styles.warnBox}>
                       <MaterialCommunityIcons name="alert-outline" size={14} color="#b45309" />
-                      <Text style={styles.warnText}>
-                        Feb 29 only exists in leap years. The reminder will not fire in non-leap years.
-                      </Text>
+                      <Text style={styles.warnText}>Feb 29 only exists in leap years. The reminder will not fire in non-leap years.</Text>
                     </View>
                   )}
-                  {showSkipHint && (
-                    <Text style={styles.hint}>
-                      Months with fewer than {dayOfMonth} days will skip this date.
-                    </Text>
-                  )}
-                  {frequency === 'quarterly' && (
-                    <Text style={styles.hint}>Fires on Jan, Apr, Jul, Oct on the selected day.</Text>
-                  )}
+                  {showSkipHint && <Text style={styles.hint}>Months with fewer than {dayOfMonth} days will skip this date.</Text>}
+                  {frequency === 'quarterly' && <Text style={styles.hint}>Fires on Jan, Apr, Jul, Oct on the selected day.</Text>}
                 </>
               );
             })()}
 
-            {/* Time */}
             <Text style={[styles.label, { marginTop: Spacing.sm }]}>Remind me at</Text>
-            <TouchableOpacity
-              style={styles.pickerBtn}
-              onPress={() => setShowTimePicker(true)}
-              activeOpacity={0.8}
-            >
-              <MaterialCommunityIcons name="clock-outline" size={20} color={Colors.primary} />
+            <TouchableOpacity style={styles.pickerBtn} onPress={() => setShowTimePicker(true)} activeOpacity={0.8}>
+              <MaterialCommunityIcons name="clock-outline" size={20} color={colors.primary} />
               <Text style={styles.pickerBtnText}>{formatTimeLabel(time)}</Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.outline} />
+              <MaterialCommunityIcons name="chevron-right" size={20} color={colors.outline} />
             </TouchableOpacity>
 
             {showTimePicker && (
-              <DateTimePicker
-                value={time}
-                mode="time"
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                onChange={(_, t) => {
-                  setShowTimePicker(false);
-                  if (t) setTime(t);
-                }}
+              <DateTimePicker value={time} mode="time" display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={(_, t) => { setShowTimePicker(false); if (t) setTime(t); }}
               />
             )}
 
@@ -283,9 +227,7 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.saveBtn, !title.trim() && styles.saveBtnDisabled]}
-                onPress={handleSave}
-                activeOpacity={0.85}
-                disabled={!title.trim()}
+                onPress={handleSave} activeOpacity={0.85} disabled={!title.trim()}
               >
                 <Text style={styles.saveBtnText}>{isEdit ? 'Save Changes' : 'Create'}</Text>
               </TouchableOpacity>
@@ -297,120 +239,51 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(25,28,29,0.5)',
-  },
-  sheet: {
-    backgroundColor: Colors.surfaceContainerLowest,
-    borderTopLeftRadius: Radius.xxl,
-    borderTopRightRadius: Radius.xxl,
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-    paddingTop: Spacing.sm,
-    maxHeight: '92%',
-    ...Shadow.ambient,
-  },
-  handle: {
-    width: 40, height: 4, borderRadius: 2,
-    backgroundColor: Colors.outlineVariant,
-    alignSelf: 'center', marginBottom: Spacing.md,
-  },
-  header: {
-    flexDirection: 'row', justifyContent: 'space-between',
-    alignItems: 'center', marginBottom: Spacing.lg,
-  },
-  title: { fontSize: 22, fontFamily: Typography.fontHeadline, color: Colors.onSurface },
-  closeBtn: { padding: 8, borderRadius: Radius.full, backgroundColor: Colors.surfaceContainerLow },
-  label: {
-    fontSize: 10, fontFamily: Typography.fontBodySemiBold, color: Colors.outline,
-    textTransform: 'uppercase', letterSpacing: 1, marginBottom: Spacing.xs, marginLeft: 2,
-  },
-  input: {
-    backgroundColor: Colors.surfaceContainerLow, borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md, paddingVertical: 14,
-    fontSize: 15, fontFamily: Typography.fontBody, color: Colors.onSurface,
-    marginBottom: Spacing.md,
-  },
-  textarea: { height: 88, paddingTop: 12 },
-  toggleRow: {
-    flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', marginBottom: Spacing.md, paddingVertical: 4,
-  },
-  toggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  toggleLabel: { fontSize: 14, fontFamily: Typography.fontBodyMedium, color: Colors.onSurface },
-  freqRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: Spacing.md },
-  freqChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceContainerLow,
-    borderWidth: 1, borderColor: Colors.outlineVariant,
-  },
-  freqChipActive: { backgroundColor: Colors.primaryFixed, borderColor: Colors.primary },
-  freqLabel: { fontSize: 13, fontFamily: Typography.fontBodyMedium, color: Colors.onSurfaceVariant },
-  freqLabelActive: { color: Colors.primary, fontFamily: Typography.fontBodySemiBold },
-  dayRow: { flexDirection: 'row', gap: 6, marginBottom: Spacing.md, flexWrap: 'wrap' },
-  dayChip: {
-    width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: Colors.surfaceContainerLow, borderWidth: 1, borderColor: Colors.outlineVariant,
-  },
-  dayChipActive: { backgroundColor: Colors.primaryFixed, borderColor: Colors.primary },
-  dayLabel: { fontSize: 11, fontFamily: Typography.fontBodyMedium, color: Colors.onSurfaceVariant },
-  dayLabelActive: { color: Colors.primary, fontFamily: Typography.fontBodySemiBold },
-  dayNumScroll: { marginBottom: 4 },
-  dayNumRow: { flexDirection: 'row', gap: 6, paddingBottom: Spacing.sm },
-  numChip: {
-    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: Colors.surfaceContainerLow, borderWidth: 1, borderColor: Colors.outlineVariant,
-  },
-  numChipActive: { backgroundColor: Colors.primaryFixed, borderColor: Colors.primary },
-  numLabel: { fontSize: 12, fontFamily: Typography.fontBodyMedium, color: Colors.onSurfaceVariant },
-  numLabelActive: { color: Colors.primary, fontFamily: Typography.fontBodySemiBold },
-  monthRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: Spacing.md },
-  monthChip: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceContainerLow, borderWidth: 1, borderColor: Colors.outlineVariant,
-  },
-  monthChipActive: { backgroundColor: Colors.primaryFixed, borderColor: Colors.primary },
-  monthLabel: { fontSize: 13, fontFamily: Typography.fontBodyMedium, color: Colors.onSurfaceVariant },
-  monthLabelActive: { color: Colors.primary, fontFamily: Typography.fontBodySemiBold },
-  hint: {
-    fontSize: 11, fontFamily: Typography.fontBody, color: Colors.outline,
-    marginBottom: Spacing.md, marginLeft: 2,
-  },
-  warnBox: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 6,
-    backgroundColor: '#fffbeb', borderRadius: Radius.md,
-    padding: Spacing.sm, marginBottom: Spacing.sm,
-    borderWidth: 1, borderColor: '#fde68a',
-  },
-  warnText: {
-    flex: 1, fontSize: 11, fontFamily: Typography.fontBody,
-    color: '#92400e', lineHeight: 16,
-  },
-  pickerBtn: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: Colors.surfaceContainerLow, borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md, paddingVertical: 14,
-    gap: Spacing.sm, marginBottom: Spacing.sm,
-  },
-  pickerBtnText: {
-    flex: 1, fontSize: 15, fontFamily: Typography.fontBodyMedium, color: Colors.onSurface,
-  },
-  actions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg },
-  cancelBtn: {
-    flex: 1, paddingVertical: 16, borderRadius: Radius.lg,
-    backgroundColor: Colors.surfaceContainerHigh, alignItems: 'center',
-  },
-  cancelBtnText: { fontSize: 15, fontFamily: Typography.fontBodySemiBold, color: Colors.onSurface },
-  saveBtn: {
-    flex: 2, paddingVertical: 16, borderRadius: Radius.lg,
-    backgroundColor: Colors.primary, alignItems: 'center',
-    shadowColor: Colors.primary, shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25, shadowRadius: 12, elevation: 6,
-  },
-  saveBtnDisabled: { backgroundColor: Colors.outlineVariant, shadowOpacity: 0, elevation: 0 },
-  saveBtnText: { fontSize: 15, fontFamily: Typography.fontBodySemiBold, color: Colors.onPrimary },
-});
+function createStyles(c: AppColors) {
+  return StyleSheet.create({
+    overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(25,28,29,0.5)' },
+    sheet: { backgroundColor: c.surfaceContainerLowest, borderTopLeftRadius: Radius.xxl, borderTopRightRadius: Radius.xxl, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl, paddingTop: Spacing.sm, maxHeight: '92%', ...Shadow.ambient },
+    handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: c.outlineVariant, alignSelf: 'center', marginBottom: Spacing.md },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.lg },
+    title: { fontSize: 22, fontFamily: Typography.fontHeadline, color: c.onSurface },
+    closeBtn: { padding: 8, borderRadius: Radius.full, backgroundColor: c.surfaceContainerLow },
+    label: { fontSize: 10, fontFamily: Typography.fontBodySemiBold, color: c.outline, textTransform: 'uppercase', letterSpacing: 1, marginBottom: Spacing.xs, marginLeft: 2 },
+    input: { backgroundColor: c.surfaceContainerLow, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 14, fontSize: 15, fontFamily: Typography.fontBody, color: c.onSurface, marginBottom: Spacing.md },
+    textarea: { height: 88, paddingTop: 12 },
+    toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.md, paddingVertical: 4 },
+    toggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    toggleLabel: { fontSize: 14, fontFamily: Typography.fontBodyMedium, color: c.onSurface },
+    freqRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: Spacing.md },
+    freqChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: c.surfaceContainerLow, borderWidth: 1, borderColor: c.outlineVariant },
+    freqChipActive: { backgroundColor: c.primaryFixed, borderColor: c.primary },
+    freqLabel: { fontSize: 13, fontFamily: Typography.fontBodyMedium, color: c.onSurfaceVariant },
+    freqLabelActive: { color: c.primary, fontFamily: Typography.fontBodySemiBold },
+    dayRow: { flexDirection: 'row', gap: 6, marginBottom: Spacing.md, flexWrap: 'wrap' },
+    dayChip: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceContainerLow, borderWidth: 1, borderColor: c.outlineVariant },
+    dayChipActive: { backgroundColor: c.primaryFixed, borderColor: c.primary },
+    dayLabel: { fontSize: 11, fontFamily: Typography.fontBodyMedium, color: c.onSurfaceVariant },
+    dayLabelActive: { color: c.primary, fontFamily: Typography.fontBodySemiBold },
+    dayNumScroll: { marginBottom: 4 },
+    dayNumRow: { flexDirection: 'row', gap: 6, paddingBottom: Spacing.sm },
+    numChip: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceContainerLow, borderWidth: 1, borderColor: c.outlineVariant },
+    numChipActive: { backgroundColor: c.primaryFixed, borderColor: c.primary },
+    numLabel: { fontSize: 12, fontFamily: Typography.fontBodyMedium, color: c.onSurfaceVariant },
+    numLabelActive: { color: c.primary, fontFamily: Typography.fontBodySemiBold },
+    monthRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: Spacing.md },
+    monthChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: c.surfaceContainerLow, borderWidth: 1, borderColor: c.outlineVariant },
+    monthChipActive: { backgroundColor: c.primaryFixed, borderColor: c.primary },
+    monthLabel: { fontSize: 13, fontFamily: Typography.fontBodyMedium, color: c.onSurfaceVariant },
+    monthLabelActive: { color: c.primary, fontFamily: Typography.fontBodySemiBold },
+    hint: { fontSize: 11, fontFamily: Typography.fontBody, color: c.outline, marginBottom: Spacing.md, marginLeft: 2 },
+    warnBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, backgroundColor: '#fffbeb', borderRadius: Radius.md, padding: Spacing.sm, marginBottom: Spacing.sm, borderWidth: 1, borderColor: '#fde68a' },
+    warnText: { flex: 1, fontSize: 11, fontFamily: Typography.fontBody, color: '#92400e', lineHeight: 16 },
+    pickerBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.surfaceContainerLow, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 14, gap: Spacing.sm, marginBottom: Spacing.sm },
+    pickerBtnText: { flex: 1, fontSize: 15, fontFamily: Typography.fontBodyMedium, color: c.onSurface },
+    actions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg },
+    cancelBtn: { flex: 1, paddingVertical: 16, borderRadius: Radius.lg, backgroundColor: c.surfaceContainerHigh, alignItems: 'center' },
+    cancelBtnText: { fontSize: 15, fontFamily: Typography.fontBodySemiBold, color: c.onSurface },
+    saveBtn: { flex: 2, paddingVertical: 16, borderRadius: Radius.lg, backgroundColor: c.primary, alignItems: 'center', shadowColor: c.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 6 },
+    saveBtnDisabled: { backgroundColor: c.outlineVariant, shadowOpacity: 0, elevation: 0 },
+    saveBtnText: { fontSize: 15, fontFamily: Typography.fontBodySemiBold, color: c.onPrimary },
+  });
+}

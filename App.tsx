@@ -19,14 +19,14 @@ import {
 
 import { AppProvider, useApp } from './src/context/AppContext';
 import { ToastProvider } from './src/context/ToastContext';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import RootNavigator from './src/navigation/RootNavigator';
-import { Colors } from './src/constants/theme';
 import { navigationRef, navigateToHome } from './src/navigation/navigationRef';
 
 function AppContent() {
   const { state } = useApp();
+  const { colors, isDark } = useTheme();
 
-  // Listen for notification taps — always navigate to Home
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener(() => {
       navigateToHome();
@@ -36,8 +36,8 @@ function AppContent() {
 
   if (!state.isLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+      <View style={{ flex: 1, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -45,7 +45,7 @@ function AppContent() {
   return (
     <NavigationContainer ref={navigationRef}>
       <RootNavigator />
-      <StatusBar style="dark" backgroundColor={Colors.surface} />
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.surface} />
     </NavigationContainer>
   );
 }
@@ -61,8 +61,8 @@ export default function App() {
 
   if (!fontsLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+      <View style={{ flex: 1, backgroundColor: '#f8f9fa', alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color="#005bbf" />
       </View>
     );
   }
@@ -72,7 +72,9 @@ export default function App() {
       <SafeAreaProvider>
         <AppProvider>
           <ToastProvider>
-            <AppContent />
+            <ThemeProvider>
+              <AppContent />
+            </ThemeProvider>
           </ToastProvider>
         </AppProvider>
       </SafeAreaProvider>

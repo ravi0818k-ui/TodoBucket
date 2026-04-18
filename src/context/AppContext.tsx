@@ -6,14 +6,15 @@ import React, {
   useCallback,
   ReactNode,
 } from 'react';
-import { AppState, AppAction, Task, Idea, AppSettings, RecurringTask } from '../types';
-import { loadAll, saveTasks, saveIdeas, saveSettings, saveRecurring, eraseAll } from '../services/storage';
+import { AppState, AppAction, Task, Idea, AppSettings, RecurringTask, CustomTag } from '../types';
+import { loadAll, saveTasks, saveIdeas, saveSettings, saveRecurring, saveTags, eraseAll, DEFAULT_TAGS } from '../services/storage';
 import { refreshReminder, setupAndroidChannel } from '../services/notifications';
 
 const initialState: AppState = {
   tasks: [],
   ideas: [],
   recurringTasks: [],
+  customTags: DEFAULT_TAGS,
   settings: { notificationEnabled: false, notificationTime: '09:00' },
   isLoaded: false,
 };
@@ -48,6 +49,14 @@ function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, recurringTasks: state.recurringTasks.filter(r => r.id !== action.payload) };
     case 'UPDATE_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.payload } };
+    case 'ADD_TAG':
+      return { ...state, customTags: [...state.customTags, action.payload] };
+    case 'UPDATE_TAG':
+      return { ...state, customTags: state.customTags.map(t => t.id === action.payload.id ? action.payload : t) };
+    case 'DELETE_TAG':
+      return { ...state, customTags: state.customTags.filter(t => t.id !== action.payload) };
+    case 'REORDER_TAGS':
+      return { ...state, customTags: action.payload };
     case 'RESET_ALL':
       return { ...initialState, isLoaded: true };
     default:
@@ -67,6 +76,10 @@ interface AppContextValue {
   updateRecurring: (task: RecurringTask) => void;
   deleteRecurring: (id: string) => void;
   updateSettings: (settings: Partial<AppSettings>) => void;
+  addTag: (tag: CustomTag) => void;
+  updateTag: (tag: CustomTag) => void;
+  deleteTag: (id: string) => void;
+  reorderTags: (tags: CustomTag[]) => void;
   resetAll: () => void;
 }
 
@@ -107,6 +120,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refreshReminder(state.settings.notificationEnabled, state.settings.notificationTime);
   }, [state.settings]);
 
+  useEffect(() => {
+    if (!state.isLoaded) return;
+    saveTags(state.customTags);
+  }, [state.customTags]);
+
   const addTask = useCallback((task: Task) => dispatch({ type: 'ADD_TASK', payload: task }), []);
   const updateTask = useCallback((task: Task) => dispatch({ type: 'UPDATE_TASK', payload: task }), []);
   const deleteTask = useCallback((id: string) => dispatch({ type: 'DELETE_TASK', payload: id }), []);
@@ -119,6 +137,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (settings: Partial<AppSettings>) => dispatch({ type: 'UPDATE_SETTINGS', payload: settings }),
     []
   );
+  const addTag = useCallback((tag: CustomTag) => dispatch({ type: 'ADD_TAG', payload: tag }), []);
+  const updateTag = useCallback((tag: CustomTag) => dispatch({ type: 'UPDATE_TAG', payload: tag }), []);
+  const deleteTag = useCallback((id: string) => dispatch({ type: 'DELETE_TAG', payload: id }), []);
+  const reorderTags = useCallback((tags: CustomTag[]) => dispatch({ type: 'REORDER_TAGS', payload: tags }), []);
   const resetAll = useCallback(async () => {
     await eraseAll();
     dispatch({ type: 'RESET_ALL' });
@@ -131,7 +153,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addTask, updateTask, deleteTask,
         addIdea, deleteIdea,
         addRecurring, updateRecurring, deleteRecurring,
-        updateSettings, resetAll,
+        updateSettings,
+        addTag, updateTag, deleteTag, reorderTags,
+        resetAll,
       }}
     >
       {children}
