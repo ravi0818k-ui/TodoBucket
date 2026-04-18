@@ -6,13 +6,14 @@ import React, {
   useCallback,
   ReactNode,
 } from 'react';
-import { AppState, AppAction, Task, Idea, AppSettings } from '../types';
-import { loadAll, saveTasks, saveIdeas, saveSettings, eraseAll } from '../services/storage';
+import { AppState, AppAction, Task, Idea, AppSettings, RecurringTask } from '../types';
+import { loadAll, saveTasks, saveIdeas, saveSettings, saveRecurring, eraseAll } from '../services/storage';
 import { refreshReminder, setupAndroidChannel } from '../services/notifications';
 
 const initialState: AppState = {
   tasks: [],
   ideas: [],
+  recurringTasks: [],
   settings: { notificationEnabled: false, notificationTime: '09:00' },
   isLoaded: false,
 };
@@ -34,6 +35,17 @@ function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, ideas: [action.payload, ...state.ideas] };
     case 'DELETE_IDEA':
       return { ...state, ideas: state.ideas.filter(i => i.id !== action.payload) };
+    case 'ADD_RECURRING':
+      return { ...state, recurringTasks: [action.payload, ...state.recurringTasks] };
+    case 'UPDATE_RECURRING':
+      return {
+        ...state,
+        recurringTasks: state.recurringTasks.map(r =>
+          r.id === action.payload.id ? action.payload : r
+        ),
+      };
+    case 'DELETE_RECURRING':
+      return { ...state, recurringTasks: state.recurringTasks.filter(r => r.id !== action.payload) };
     case 'UPDATE_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.payload } };
     case 'RESET_ALL':
@@ -51,6 +63,9 @@ interface AppContextValue {
   deleteTask: (id: string) => void;
   addIdea: (idea: Idea) => void;
   deleteIdea: (id: string) => void;
+  addRecurring: (task: RecurringTask) => void;
+  updateRecurring: (task: RecurringTask) => void;
+  deleteRecurring: (id: string) => void;
   updateSettings: (settings: Partial<AppSettings>) => void;
   resetAll: () => void;
 }
@@ -83,6 +98,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!state.isLoaded) return;
+    saveRecurring(state.recurringTasks);
+  }, [state.recurringTasks]);
+
+  useEffect(() => {
+    if (!state.isLoaded) return;
     saveSettings(state.settings);
     refreshReminder(state.settings.notificationEnabled, state.settings.notificationTime);
   }, [state.settings]);
@@ -92,6 +112,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deleteTask = useCallback((id: string) => dispatch({ type: 'DELETE_TASK', payload: id }), []);
   const addIdea = useCallback((idea: Idea) => dispatch({ type: 'ADD_IDEA', payload: idea }), []);
   const deleteIdea = useCallback((id: string) => dispatch({ type: 'DELETE_IDEA', payload: id }), []);
+  const addRecurring = useCallback((task: RecurringTask) => dispatch({ type: 'ADD_RECURRING', payload: task }), []);
+  const updateRecurring = useCallback((task: RecurringTask) => dispatch({ type: 'UPDATE_RECURRING', payload: task }), []);
+  const deleteRecurring = useCallback((id: string) => dispatch({ type: 'DELETE_RECURRING', payload: id }), []);
   const updateSettings = useCallback(
     (settings: Partial<AppSettings>) => dispatch({ type: 'UPDATE_SETTINGS', payload: settings }),
     []
@@ -103,7 +126,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider
-      value={{ state, dispatch, addTask, updateTask, deleteTask, addIdea, deleteIdea, updateSettings, resetAll }}
+      value={{
+        state, dispatch,
+        addTask, updateTask, deleteTask,
+        addIdea, deleteIdea,
+        addRecurring, updateRecurring, deleteRecurring,
+        updateSettings, resetAll,
+      }}
     >
       {children}
     </AppContext.Provider>

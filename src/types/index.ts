@@ -23,6 +23,21 @@ export interface Idea {
   createdAt: string;        // ISO timestamp
 }
 
+export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+
+export interface RecurringTask {
+  id: string;
+  title: string;
+  description?: string;
+  frequency: RecurringFrequency;
+  time: string;           // "HH:MM" 24h — required for all
+  dayOfWeek?: number;     // 0=Sun..6=Sat (weekly only)
+  dayOfMonth?: number;    // 1–31 (monthly, quarterly, yearly)
+  month?: number;         // 1–12 (yearly only)
+  notificationIds: string[];
+  createdAt: string;
+}
+
 export interface AppSettings {
   notificationEnabled: boolean;
   notificationTime?: string; // "HH:MM" 24h
@@ -31,6 +46,7 @@ export interface AppSettings {
 export interface AppState {
   tasks: Task[];
   ideas: Idea[];
+  recurringTasks: RecurringTask[];
   settings: AppSettings;
   isLoaded: boolean;
 }
@@ -42,5 +58,8 @@ export type AppAction =
   | { type: 'DELETE_TASK'; payload: string }
   | { type: 'ADD_IDEA'; payload: Idea }
   | { type: 'DELETE_IDEA'; payload: string }
+  | { type: 'ADD_RECURRING'; payload: RecurringTask }
+  | { type: 'UPDATE_RECURRING'; payload: RecurringTask }
+  | { type: 'DELETE_RECURRING'; payload: string }
   | { type: 'UPDATE_SETTINGS'; payload: Partial<AppSettings> }
   | { type: 'RESET_ALL' };

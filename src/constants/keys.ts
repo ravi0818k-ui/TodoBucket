@@ -1,6 +1,7 @@
 export const STORAGE_KEYS = {
   TASKS: 'todo_bucket_tasks',
   IDEAS: 'todo_bucket_ideas',
+  RECURRING: 'todo_bucket_recurring',
   SETTINGS: 'todo_bucket_settings',
 } as const;
 

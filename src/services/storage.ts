@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Task, Idea, AppSettings } from '../types';
+import { Task, Idea, AppSettings, RecurringTask } from '../types';
 import { STORAGE_KEYS } from '../constants/keys';
 
 // ─── Tasks ────────────────────────────────────────────────────────────────────
@@ -52,15 +52,31 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
 }
 
+// ─── Recurring Tasks ──────────────────────────────────────────────────────────
+
+export async function loadRecurring(): Promise<RecurringTask[]> {
+  try {
+    const json = await AsyncStorage.getItem(STORAGE_KEYS.RECURRING);
+    return json ? JSON.parse(json) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveRecurring(tasks: RecurringTask[]): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEYS.RECURRING, JSON.stringify(tasks));
+}
+
 // ─── Full Load ────────────────────────────────────────────────────────────────
 
 export async function loadAll() {
-  const [tasks, ideas, settings] = await Promise.all([
+  const [tasks, ideas, recurringTasks, settings] = await Promise.all([
     loadTasks(),
     loadIdeas(),
+    loadRecurring(),
     loadSettings(),
   ]);
-  return { tasks, ideas, settings };
+  return { tasks, ideas, recurringTasks, settings };
 }
 
 // ─── Erase All ────────────────────────────────────────────────────────────────
@@ -69,6 +85,7 @@ export async function eraseAll(): Promise<void> {
   await AsyncStorage.multiRemove([
     STORAGE_KEYS.TASKS,
     STORAGE_KEYS.IDEAS,
+    STORAGE_KEYS.RECURRING,
     STORAGE_KEYS.SETTINGS,
   ]);
 }
