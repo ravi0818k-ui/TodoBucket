@@ -47,8 +47,8 @@ export async function scheduleRecurringNotifications(task: RecurringTask): Promi
         break;
 
       case 'quarterly':
-        // Schedule 4 yearly notifications — one per quarter start month
-        for (const month of [1, 4, 7, 10]) {
+        // India quarters: Q1=Apr, Q2=Jul, Q3=Oct, Q4=Jan
+        for (const month of [4, 7, 10, 1]) {
           ids.push(await Notifications.scheduleNotificationAsync({
             content: { title, body },
             trigger: { month, day: task.dayOfMonth ?? 1, hour, minute, repeats: true },

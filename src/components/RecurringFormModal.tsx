@@ -203,7 +203,7 @@ export default function RecurringFormModal({ visible, initialTask, onClose, onSa
                     </View>
                   )}
                   {showSkipHint && <Text style={styles.hint}>Months with fewer than {dayOfMonth} days will skip this date.</Text>}
-                  {frequency === 'quarterly' && <Text style={styles.hint}>Fires on Jan, Apr, Jul, Oct on the selected day.</Text>}
+                  {frequency === 'quarterly' && <Text style={styles.hint}>Fires on Apr, Jul, Oct, Jan on the selected day.</Text>}
                 </>
               );
             })()}
