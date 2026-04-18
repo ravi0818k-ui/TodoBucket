@@ -17,6 +17,7 @@ import { useToast } from '../context/ToastContext';
 import { Task, Priority } from '../types';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
 import { scheduleTaskReminder, cancelTaskReminder } from '../services/notifications';
+import { TAGS, TAG_COLORS, TagName } from '../constants/tags';
 
 import TopAppBar from '../components/TopAppBar';
 import TaskCard from '../components/TaskCard';
@@ -48,6 +49,7 @@ export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortVisible, setSortVisible] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('none');
+  const [activeTag, setActiveTag] = useState<TagName | null>(null);
 
   let unscheduled = state.tasks.filter(t => t.status === 'unscheduled');
 
@@ -80,6 +82,10 @@ export default function HomeScreen() {
     unscheduled = unscheduled.filter(t => t.priority === 5);
   }
 
+  if (activeTag) {
+    unscheduled = unscheduled.filter(t => t.tags?.includes(activeTag));
+  }
+
   function handleSortChip(key: SortKey) {
     setSortKey(prev => (prev === key ? 'p1' : key));
   }
@@ -89,6 +95,7 @@ export default function HomeScreen() {
   const [modalMode, setModalMode] = useState<TaskFormMode>('add');
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [confirmComplete, setConfirmComplete] = useState<Task | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Task | null>(null);
 
   function openAdd() {
     setEditingTask(null);
@@ -115,6 +122,7 @@ export default function HomeScreen() {
         title: data.title!,
         description: data.description,
         priority: data.priority as Priority | undefined,
+        tags: data.tags,
         status: 'unscheduled',
         createdAt: new Date().toISOString(),
       });
@@ -125,6 +133,7 @@ export default function HomeScreen() {
         title: data.title!,
         description: data.description,
         priority: data.priority as Priority | undefined,
+        tags: data.tags,
       });
       showToast({ message: 'Task updated', type: 'info' });
     } else if (modalMode === 'schedule' && editingTask) {
@@ -158,24 +167,11 @@ export default function HomeScreen() {
     showToast({ message: 'Moved to Completed', type: 'success' });
   }
 
-  function handleDelete(task: Task) {
+  async function handleDelete(task: Task) {
     if (task.notificationId) cancelTaskReminder(task.notificationId);
     deleteTask(task.id);
-    showToast({
-      message: `"${truncate(task.title)}" deleted`,
-      type: 'danger',
-      action: {
-        label: 'Undo',
-        onPress: async () => {
-          let notificationId: string | undefined;
-          if (task.scheduledDate && task.scheduledTime) {
-            const id = await scheduleTaskReminder(task.title, task.scheduledDate, task.scheduledTime);
-            notificationId = id ?? undefined;
-          }
-          addTask({ ...task, notificationId });
-        },
-      },
-    });
+    setConfirmDelete(null);
+    showToast({ message: `"${truncate(task.title)}" deleted`, type: 'danger' });
   }
 
   const today = new Date().toLocaleDateString('en-US', {
@@ -259,6 +255,40 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* Tag filter strip */}
+        <View style={styles.tagStripWrapper}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tagStripContent}
+          >
+            <TouchableOpacity
+              style={[styles.tagFilterChip, !activeTag && styles.tagFilterChipAll]}
+              onPress={() => setActiveTag(null)}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.tagFilterLabel, !activeTag && styles.tagFilterLabelAll]}>All</Text>
+            </TouchableOpacity>
+            {TAGS.map(tag => {
+              const colors = TAG_COLORS[tag];
+              const active = activeTag === tag;
+              return (
+                <TouchableOpacity
+                  key={tag}
+                  style={[styles.tagFilterChip, active && { backgroundColor: colors.bg, borderColor: colors.dot }]}
+                  onPress={() => setActiveTag(prev => prev === tag ? null : tag)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.tagFilterDot, { backgroundColor: colors.dot }]} />
+                  <Text style={[styles.tagFilterLabel, active && { color: colors.text, fontFamily: Typography.fontBodySemiBold }]}>
+                    {tag}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+
         {/* Search bar */}
         {searchVisible && (
           <View style={styles.searchBar}>
@@ -293,7 +323,7 @@ export default function HomeScreen() {
               task={task}
               onCheck={() => setConfirmComplete(task)}
               onEdit={() => openEdit(task)}
-              onDelete={() => handleDelete(task)}
+              onDelete={() => setConfirmDelete(task)}
               onSchedule={() => openSchedule(task)}
             />
           ))
@@ -320,6 +350,15 @@ export default function HomeScreen() {
         cancelLabel="No"
         onConfirm={() => confirmComplete && handleComplete(confirmComplete)}
         onCancel={() => setConfirmComplete(null)}
+      />
+      <ConfirmDialog
+        visible={!!confirmDelete}
+        title="Delete Task?"
+        message={`Are you sure you want to delete "${confirmDelete?.title}"?`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={() => confirmDelete && handleDelete(confirmDelete)}
+        onCancel={() => setConfirmDelete(null)}
       />
     </View>
   );
@@ -428,6 +467,45 @@ const styles = StyleSheet.create({
     color: Colors.onSurfaceVariant,
   },
   chipLabelActive: {
+    color: Colors.primary,
+    fontFamily: Typography.fontBodySemiBold,
+  },
+  tagStripWrapper: {
+    height: 38,
+    marginBottom: Spacing.sm,
+  },
+  tagStripContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingRight: 4,
+  },
+  tagFilterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+  },
+  tagFilterChipAll: {
+    backgroundColor: Colors.primaryFixed,
+    borderColor: Colors.primary,
+  },
+  tagFilterDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  tagFilterLabel: {
+    fontSize: 12,
+    fontFamily: Typography.fontBodyMedium,
+    color: Colors.onSurfaceVariant,
+  },
+  tagFilterLabelAll: {
     color: Colors.primary,
     fontFamily: Typography.fontBodySemiBold,
   },

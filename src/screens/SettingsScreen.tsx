@@ -16,7 +16,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 
 import { useApp } from '../context/AppContext';
+import { useToast } from '../context/ToastContext';
 import { requestNotificationPermission } from '../services/notifications';
+import * as Notifications from 'expo-notifications';
 import { exportToFile, importFromFile } from '../services/dataPortability';
 import { Colors, Radius, Spacing, Typography, Shadow } from '../constants/theme';
 import { RootStackParamList } from '../navigation/RootNavigator';
@@ -71,6 +73,7 @@ function SettingRow({ icon, iconBg, iconColor, title, subtitle, onPress, rightEl
 
 export default function SettingsScreen() {
   const { state, updateSettings, resetAll } = useApp();
+  const { showToast } = useToast();
   const navigation = useNavigation<NavProp>();
   const insets = useSafeAreaInsets();
 
@@ -98,6 +101,22 @@ export default function SettingsScreen() {
     const h = String(date.getHours()).padStart(2, '0');
     const m = String(date.getMinutes()).padStart(2, '0');
     updateSettings({ notificationTime: `${h}:${m}` });
+  }
+
+  async function handleTestNotification() {
+    const granted = await requestNotificationPermission();
+    if (!granted) {
+      showToast({ message: 'Notifications are disabled on this device', type: 'danger' });
+      return;
+    }
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Todo Bucket 🔔',
+        body: "Heads up! Your task reminders will arrive just like this. Stay on top of your day!",
+      },
+      trigger: { seconds: 1 },
+    });
+    showToast({ message: 'Test notification sent!', type: 'success' });
   }
 
   async function handleExport() {
@@ -193,6 +212,15 @@ export default function SettingsScreen() {
               }
             />
           )}
+          <View style={styles.divider} />
+          <SettingRow
+            icon="bell-badge-outline"
+            iconBg={Colors.primaryFixed}
+            iconColor={Colors.primary}
+            title="Test Notification"
+            subtitle="Send a sample to see how it looks"
+            onPress={handleTestNotification}
+          />
         </View>
 
         {showTimePicker && (

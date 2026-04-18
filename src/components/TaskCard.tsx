@@ -11,6 +11,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Radius, Spacing, Typography, Shadow, priorityColors } from '../constants/theme';
 import { Task } from '../types';
+import { TAG_COLORS, TagName } from '../constants/tags';
 
 if (Platform.OS === 'android') {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -91,6 +92,15 @@ export default function TaskCard({ task, onCheck, onEdit, onDelete, onSchedule, 
                 />
               </View>
             )}
+            {task.tags && task.tags.map(tag => {
+              const colors = TAG_COLORS[tag as TagName];
+              if (!colors) return null;
+              return (
+                <View key={tag} style={styles.badge}>
+                  <View style={[styles.tagDot, { backgroundColor: colors.dot }]} />
+                </View>
+              );
+            })}
           </View>
         </View>
 
@@ -179,6 +189,11 @@ const styles = StyleSheet.create({
     color: Colors.onSurface,
     lineHeight: 22,
   },
+  tagDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
   badges: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -189,6 +204,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: Radius.full,
     backgroundColor: Colors.surfaceContainerHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   badgeText: {
     fontSize: 10,

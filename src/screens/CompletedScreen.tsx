@@ -86,6 +86,7 @@ export default function CompletedScreen() {
   const older = completed.filter(t => !t.completedAt || !isRecent(t.completedAt));
 
   const [confirmUnarchive, setConfirmUnarchive] = useState<Task | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Task | null>(null);
 
   function handleUnarchive(task: Task) {
     updateTask({
@@ -99,25 +100,11 @@ export default function CompletedScreen() {
     showToast({ message: 'Task restored to Home', type: 'success' });
   }
 
-  // No confirm dialog — delete immediately with undo
   function handleDelete(task: Task) {
     if (task.notificationId) cancelTaskReminder(task.notificationId);
     deleteTask(task.id);
-    showToast({
-      message: `"${task.title.length > 28 ? task.title.slice(0, 28) + '…' : task.title}" deleted`,
-      type: 'danger',
-      action: {
-        label: 'Undo',
-        onPress: async () => {
-          let notificationId: string | undefined;
-          if (task.scheduledDate && task.scheduledTime) {
-            const id = await scheduleTaskReminder(task.title, task.scheduledDate, task.scheduledTime);
-            notificationId = id ?? undefined;
-          }
-          addTask({ ...task, notificationId });
-        },
-      },
-    });
+    setConfirmDelete(null);
+    showToast({ message: `"${task.title.length > 28 ? task.title.slice(0, 28) + '…' : task.title}" deleted`, type: 'danger' });
   }
 
   return (
@@ -158,7 +145,7 @@ export default function CompletedScreen() {
                     key={task.id}
                     task={task}
                     onCheck={() => setConfirmUnarchive(task)}
-                    onDelete={() => handleDelete(task)}
+                    onDelete={() => setConfirmDelete(task)}
                   />
                 ))}
               </View>
@@ -173,7 +160,7 @@ export default function CompletedScreen() {
                     task={task}
                     faded
                     onCheck={() => setConfirmUnarchive(task)}
-                    onDelete={() => handleDelete(task)}
+                    onDelete={() => setConfirmDelete(task)}
                   />
                 ))}
               </View>
@@ -192,6 +179,15 @@ export default function CompletedScreen() {
         cancelLabel="No"
         onConfirm={() => confirmUnarchive && handleUnarchive(confirmUnarchive)}
         onCancel={() => setConfirmUnarchive(null)}
+      />
+      <ConfirmDialog
+        visible={!!confirmDelete}
+        title="Delete Task?"
+        message={`Are you sure you want to delete "${confirmDelete?.title}"?`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={() => confirmDelete && handleDelete(confirmDelete)}
+        onCancel={() => setConfirmDelete(null)}
       />
     </View>
   );

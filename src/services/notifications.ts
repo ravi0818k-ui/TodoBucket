@@ -62,7 +62,7 @@ export async function scheduleTaskReminder(
   const id = await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Todo Bucket',
-      body: `Complete your task: ${title}`,
+      body: `Reminder: ${title}`,
       sound: true,
       ...(Platform.OS === 'android' ? { channelId: TASK_REMINDER_CHANNEL } : {}),
     },
@@ -88,11 +88,13 @@ export async function cancelTaskReminder(notificationId: string): Promise<void> 
 
 async function buildReminderBody(): Promise<string> {
   const tasks = await loadTasks();
-  const scheduled = tasks.filter(t => t.status === 'scheduled').length;
-  if (scheduled === 0) {
-    return "No scheduled tasks today. Add one to stay on track!";
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const count = tasks.filter(t => t.status === 'scheduled' && t.scheduledDate === todayStr).length;
+  if (count === 0) {
+    return "No tasks scheduled for today. Enjoy your day!";
   }
-  return `Hey, you have ${scheduled} scheduled task${scheduled !== 1 ? 's' : ''} to complete!`;
+  return `Today you have ${count} scheduled task${count !== 1 ? 's' : ''}, please complete!`;
 }
 
 export async function scheduleDailyReminder(timeString: string): Promise<void> {

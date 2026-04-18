@@ -23,12 +23,14 @@ import TopAppBar from '../components/TopAppBar';
 import IdeaCard from '../components/IdeaCard';
 import FAB from '../components/FAB';
 import EmptyState from '../components/EmptyState';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 export default function IdeaScreen() {
   const { state, addIdea, deleteIdea, addTask } = useApp();
   const { showToast } = useToast();
 
   const [addModalVisible, setAddModalVisible] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<Idea | null>(null);
   const [ideaTitle, setIdeaTitle] = useState('');
   const [ideaDesc, setIdeaDesc] = useState('');
 
@@ -65,17 +67,10 @@ export default function IdeaScreen() {
     showToast({ message: 'Added to Today\'s Focus', type: 'info' });
   }
 
-  // No confirm dialog — delete immediately with undo
   function handleDeleteIdea(idea: Idea) {
     deleteIdea(idea.id);
-    showToast({
-      message: `"${idea.title.length > 28 ? idea.title.slice(0, 28) + '…' : idea.title}" deleted`,
-      type: 'danger',
-      action: {
-        label: 'Undo',
-        onPress: () => addIdea({ ...idea }),
-      },
-    });
+    setConfirmDelete(null);
+    showToast({ message: `"${idea.title.length > 28 ? idea.title.slice(0, 28) + '…' : idea.title}" deleted`, type: 'danger' });
   }
 
   return (
@@ -105,7 +100,7 @@ export default function IdeaScreen() {
               key={idea.id}
               idea={idea}
               onMakeTodo={() => handleMakeTodo(idea)}
-              onDelete={() => handleDeleteIdea(idea)}
+              onDelete={() => setConfirmDelete(idea)}
             />
           ))
         )}
@@ -177,6 +172,16 @@ export default function IdeaScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <ConfirmDialog
+        visible={!!confirmDelete}
+        title="Delete Idea?"
+        message={`Are you sure you want to delete "${confirmDelete?.title}"?`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={() => confirmDelete && handleDeleteIdea(confirmDelete)}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </View>
   );
 }

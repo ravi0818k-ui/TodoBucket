@@ -16,6 +16,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Radius, Spacing, Typography, Shadow } from '../constants/theme';
 import PrioritySelector from './PrioritySelector';
+import TagSelector from './TagSelector';
 import { Task, Priority } from '../types';
 
 export type TaskFormMode = 'add' | 'edit' | 'schedule';
@@ -47,6 +48,7 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [timeEnabled, setTimeEnabled] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
 
   // Prefill when editing
   useEffect(() => {
@@ -55,6 +57,7 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
       setDescription(initialTask.description ?? '');
       setShowDescription(!!initialTask.description);
       setPriority(initialTask.priority);
+      setTags(initialTask.tags ?? []);
 
       if (initialTask.scheduledDate) {
         const [y, m, d] = initialTask.scheduledDate.split('-').map(Number);
@@ -84,6 +87,7 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
       setShowDatePicker(false);
       setShowTimePicker(false);
       setTimeEnabled(false);
+      setTags([]);
     }
   }, [visible, initialTask]);
 
@@ -98,6 +102,7 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
       title: title.trim(),
       description: showDescription ? description.trim() : undefined,
       priority,
+      tags: tags.length > 0 ? tags : undefined,
     };
     if (mode === 'schedule') {
       const y = scheduledDate.getFullYear();
@@ -176,6 +181,10 @@ export default function TaskFormModal({ visible, mode, initialTask, onClose, onS
             {/* Priority */}
             <Text style={styles.label}>Priority (optional)</Text>
             <PrioritySelector value={priority} onChange={setPriority} />
+
+            {/* Tags */}
+            <Text style={styles.label}>Tags (optional)</Text>
+            <TagSelector selected={tags} onChange={setTags} />
 
             {/* Date/Time for schedule mode */}
             {mode === 'schedule' && (

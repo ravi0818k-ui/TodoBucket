@@ -10,6 +10,7 @@ export interface Task {
   status: TaskStatus;
   scheduledDate?: string;   // ISO date string "YYYY-MM-DD"
   scheduledTime?: string;   // "HH:MM" 24h
+  tags?: string[];          // subset of TAGS constant
   notificationId?: string;  // expo-notifications identifier for per-task reminder
   createdAt: string;        // ISO timestamp
   completedAt?: string;     // ISO timestamp
